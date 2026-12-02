@@ -1,0 +1,48 @@
+<!-- Render LaTeX math on the GitHub Pages site.
+     GitHub.com renders the README's math natively, but Jekyll outputs it as code:
+       - display math (```math blocks)  -> <pre><code class="language-math">
+       - inline math  ($`...`$)          -> $<code>...</code>$
+     This script converts both to MathJax delimiters and then typesets the page.
+     Plain $...$ (e.g. in the title) is handled by MathJax directly. -->
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']],
+      processEscapes: true
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    },
+    startup: {
+      pageReady: function () {
+        // Display math: ```math blocks
+        document.querySelectorAll('code.language-math').forEach(function (code) {
+          var pre = code.closest('pre');
+          var box = (pre && pre.closest('div.language-math')) || pre || code;
+          var div = document.createElement('div');
+          div.className = 'math-display';
+          div.textContent = '\\[' + code.textContent.trim() + '\\]';
+          box.replaceWith(div);
+        });
+        // Inline math: $`...`$
+        document.querySelectorAll('code').forEach(function (code) {
+          var prev = code.previousSibling, next = code.nextSibling;
+          if (prev && next && prev.nodeType === 3 && next.nodeType === 3 &&
+              /\$$/.test(prev.nodeValue) && /^\$/.test(next.nodeValue)) {
+            prev.nodeValue = prev.nodeValue.slice(0, -1);
+            next.nodeValue = next.nodeValue.slice(1);
+            code.replaceWith(document.createTextNode('\\(' + code.textContent + '\\)'));
+          }
+        });
+        return MathJax.startup.defaultPageReady();
+      }
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+<style>
+  .math-display { overflow-x: auto; overflow-y: hidden; margin: 1em 0; }
+  /* Hide the theme's automatic site-title heading (the repository name); the README has its own title. */
+  .markdown-body > h1:first-child { display: none; }
+</style>
